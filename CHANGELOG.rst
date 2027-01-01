@@ -4,6 +4,8 @@ Change Log
 
 Next Release
 ------------
+* Parse dependency names with extras and version specifiers and skip requirements
+  whose environment markers do not apply (#16).
 
 2.2.0 (2022-09-07)
 ------------------

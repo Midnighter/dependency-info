@@ -16,7 +16,8 @@
 """Test that package information is detected as expected."""
 
 
-from typing import Dict
+import sys
+from typing import Dict, Optional
 
 import pytest
 
@@ -42,7 +43,9 @@ def test_from_name() -> None:
     """Test the package factory with an existing package name."""
     pkg = Package.from_name("depinfo")
     assert pkg.name == "depinfo"
-    assert "importlib-metadata" in pkg.requirements
+    assert "packaging" in pkg.requirements
+    assert ("importlib-metadata" in pkg.requirements) == (sys.version_info < (3, 8))
+    assert "rich" not in pkg.requirements
 
 
 def test_missing_name() -> None:
@@ -51,3 +54,22 @@ def test_missing_name() -> None:
     assert pkg.name == "cystalball"
     assert pkg.version is None
     assert pkg.requirements == []
+
+
+@pytest.mark.parametrize(
+    "requirement, expected",
+    [
+        ("httpx~=0.25", "httpx"),
+        ("foo!=1.0", "foo"),
+        ("mkdocstrings[python]>=1", "mkdocstrings"),
+        ("qux (~=1.4)", "qux"),
+        ("bar @ https://example.org/bar.whl", "bar"),
+        ("foo; python_version >= '3'", "foo"),
+        ("backport; python_version < '3'", None),
+        ("optional~=1.2; extra == 'feature'", None),
+        ("legacy>=1.*", "legacy"),
+    ],
+)
+def test_requirement_name(requirement: str, expected: Optional[str]) -> None:
+    """Extract only the names of applicable requirements."""
+    assert Package._get_name(requirement) == expected

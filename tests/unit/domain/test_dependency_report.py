@@ -72,23 +72,19 @@ def test_init(
 
 def test_iter_requirements(report: DependencyReport, depinfo: Package) -> None:
     """Test that requirements can be iterated as expected."""
-    assert {pkg.name for _, pkg in report.iter_requirements()}.issuperset(
-        {"importlib-metadata"}
-    )
+    assert {pkg.name for _, pkg in report.iter_requirements()}.issuperset({"packaging"})
     assert {pkg.name for pkg in report.build_tools}.issuperset({"pip", "setuptools"})
 
 
 def test_iter_unique_requirements(report: DependencyReport) -> None:
     """Test that unique requirements can be iterated as expected."""
     assert {name for name, _ in report.iter_unique_requirements()}.issuperset(
-        {"importlib-metadata"}
+        {"packaging"}
     )
 
 
 def test_from_root() -> None:
     """Test dependency report creation from a root name."""
     report = DependencyReport.from_root("depinfo", ("pip", "setuptools"))
-    assert {pkg.name for _, pkg in report.iter_requirements()}.issuperset(
-        {"importlib-metadata"}
-    )
+    assert {pkg.name for _, pkg in report.iter_requirements()}.issuperset({"packaging"})
     assert {pkg.name for pkg in report.build_tools}.issuperset({"pip", "setuptools"})

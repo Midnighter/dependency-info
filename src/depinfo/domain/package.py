@@ -23,6 +23,8 @@ import sys
 from dataclasses import dataclass
 from typing import ClassVar, List, Optional, Pattern
 
+from packaging.requirements import InvalidRequirement, Requirement
+
 
 if sys.version_info < (3, 8):
     from importlib_metadata import PackageNotFoundError, distribution
@@ -74,12 +76,11 @@ class Package:
         except PackageNotFoundError:
             result = cls(name=name, version=None, requirements=[])
         else:
+            names = (cls._get_name(req) for req in dist.requires or [])
             result = cls(
                 name=name,
                 version=dist.version,
-                requirements=[]
-                if dist.requires is None
-                else [cls._normalize_name(cls._get_name(req)) for req in dist.requires],
+                requirements=[cls._normalize_name(req) for req in names if req],
             )
         return result
 
@@ -89,7 +90,7 @@ class Package:
         return name.lower().replace("_", "-")
 
     @classmethod
-    def _get_name(cls, requirement: str) -> str:
+    def _get_name(cls, requirement: str) -> Optional[str]:
         """
         Return the package name from requirement metadata.
 
@@ -98,7 +99,14 @@ class Package:
                 (https://peps.python.org/pep-0566/).
 
         Returns:
-            The package name.
+            The package name, or None if its environment marker does not apply.
 
         """
-        return cls._req_pattern.split(requirement, maxsplit=1)[0]
+        try:
+            parsed = Requirement(requirement)
+        except InvalidRequirement:
+            # Keep reporting packages with legacy version specifiers.
+            return cls._req_pattern.split(requirement, maxsplit=1)[0]
+        if parsed.marker is not None and not parsed.marker.evaluate():
+            return None
+        return parsed.name
